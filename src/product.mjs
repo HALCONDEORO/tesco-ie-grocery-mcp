@@ -63,20 +63,26 @@ export function normalizeProductDetail(raw) {
 }
 
 /**
- * Extract the single product from PDP HTML.
- * Returns { status: "ok"|"no_cache", product? } — no_cache means challenge
- * page or changed shape, never "product does not exist".
+ * Extract the product from PDP HTML.
+ * Returns { status: "ok"|"no_cache"|"no_match", product? } — no_cache means
+ * challenge page or changed shape, never "product does not exist".
+ * With expectedId, only the entry whose id matches is returned: a populated
+ * cache without the requested id is "no_match", never the wrong product.
  */
-export function extractProductDetail(html) {
+export function extractProductDetail(html, expectedId) {
+  const found = [];
   for (const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
     const text = m[1];
     if (!/"__typename"\s*:\s*"ProductType"/.test(text)) continue;
     for (const raw of scanTypenameObjects(text, "ProductType")) {
       const p = normalizeProductDetail(raw);
-      if (p) return { status: "ok", product: p };
+      if (p) found.push(p);
     }
   }
-  return { status: "no_cache" };
+  if (found.length === 0) return { status: "no_cache" };
+  if (expectedId == null) return { status: "ok", product: found[0] };
+  const match = found.find((p) => p.id === String(expectedId));
+  return match ? { status: "ok", product: match } : { status: "no_match" };
 }
 
 /**
@@ -91,12 +97,20 @@ export async function getProduct(fetchPage, id) {
     const html = await fetchPage(PRODUCT_URL(clean));
     const provenance = observation(PRODUCT_URL(clean));
     if (blockedHtml(html)) return {id:clean,status:"blocked",error:"Challenge or denial page; no bypass attempted"};
-    const { status, product } = extractProductDetail(html);
+    const { status, product } = extractProductDetail(html, clean);
     if (status === "no_cache") {
       return {
         id: clean,
         status: "no_cache",
         error: "tesco.ie did not return its product cache (challenge page or changed page shape).",
+      };
+    }
+    if (status === "no_match") {
+      return {
+        id: clean,
+        status: "no_match",
+        error:
+          "The page carried a product cache but not the requested id (changed page shape or a different product). Not proof the product does not exist.",
       };
     }
     return { id: clean, status: "ok", product, provenance };

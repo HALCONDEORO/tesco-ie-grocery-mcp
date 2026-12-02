@@ -171,7 +171,9 @@ Batched queries run sequentially through the process-wide pacing floor
 (MIN_INTERVAL_MS, 2 s, enforced in the fetcher; the test suite guards the
 constant, it does not measure live spacing). Each query returns its own
 status (`ok`, `no_cache`, `fetch_error`) so one blocked or failed search
-never sinks the rest of the batch.
+never sinks the rest of the batch. Product detail applies the same rule to
+identity: a page cache that does not contain the requested id is reported as
+`no_match`, never as a different product.
 
 ## Development
 

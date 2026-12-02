@@ -61,3 +61,23 @@ test("getProduct: a throwing fetcher becomes fetch_error", async () => {
 test("PRODUCT_URL builds the canonical PDP URL", () => {
   assert.equal(PRODUCT_URL("292769732"), "https://www.tesco.ie/shop/en-IE/products/292769732");
 });
+
+test("getProduct: a cache without the requested id is no_match, never the wrong product", async () => {
+  const result = await getProduct(() => Promise.resolve(PDP), "999999999");
+  assert.equal(result.status, "no_match");
+  assert.ok(!("product" in result));
+  assert.match(result.error, /not proof the product does not exist/i);
+});
+
+test("extractProductDetail: with an expected id, selects the matching entry among several", () => {
+  const related = '<script>{"__typename":"ProductType","id":"11111111","tpnb":"1","title":"Synthetic related shelf item"}</script>';
+  const { status, product } = extractProductDetail(related + PDP, "292769732");
+  assert.equal(status, "ok");
+  assert.equal(product.id, "292769732");
+  assert.equal(product.name, "Tesco Fresh Milk1ltr");
+});
+
+test("extractProductDetail: expected id absent from a populated cache is no_match", () => {
+  const related = '<script>{"__typename":"ProductType","id":"11111111","tpnb":"1","title":"Synthetic related shelf item"}</script>';
+  assert.equal(extractProductDetail(related, "292769732").status, "no_match");
+});
