@@ -63,10 +63,10 @@ test("PRODUCT_URL builds the canonical PDP URL", () => {
 });
 
 test("getProduct: a cache without the requested id is no_match, never the wrong product", async () => {
-  const r = await getProduct(async () => PDP, "999999999");
-  assert.equal(r.status, "no_match");
-  assert.equal(r.product, undefined);
-  assert.match(r.error, /not proof the product does not exist/i);
+  const result = await getProduct(() => Promise.resolve(PDP), "999999999");
+  assert.equal(result.status, "no_match");
+  assert.ok(!("product" in result));
+  assert.match(result.error, /not proof the product does not exist/i);
 });
 
 test("extractProductDetail: with an expected id, selects the matching entry among several", () => {
