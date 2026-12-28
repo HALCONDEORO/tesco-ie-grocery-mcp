@@ -28,7 +28,11 @@ export function parseSearchArgs(args) {
     } else if (a.startsWith("--")) {
       return { error: `unknown flag ${a}` };
     } else {
-      queries.push(a);
+      const q = a.trim();
+      if (q === "") {
+        return { error: `query ${queries.length + 1} is empty` };
+      }
+      queries.push(q);
     }
   }
   if (queries.length === 0) return { error: "search needs at least one query" };
